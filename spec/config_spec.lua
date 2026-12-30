@@ -29,6 +29,40 @@ describe("config", function()
       assert.is_string(config.default_path)
    end)
 
+   it("checks the native macOS config before falling back to XDG", function()
+      local utils = require "luacheck.utils"
+      local is_windows = utils.is_windows
+      local snapshot = assert:snapshot()
+      finally(function()
+         snapshot:revert()
+         utils.is_windows = is_windows
+      end)
+      utils.is_windows = false
+
+      local env = {HOME = "home", XDG_CONFIG_HOME = "xdg"}
+      local files = {}
+      stub(os, "getenv", function(name) return env[name] end)
+      stub(io, "popen", function()
+         return {read = function() return "Darwin" end, close = function() end}
+      end)
+      stub(fs, "is_file", function(path) return files[path] end)
+
+      local native = fs.join("home", "Library", "Application Support", "Luacheck", ".luacheckrc")
+      local xdg = fs.join("xdg", "luacheck", ".luacheckrc")
+      local fallback = fs.join("home", ".config", "luacheck", ".luacheckrc")
+
+      assert.equal(native, config.get_default_global_path())
+      files[native], files[xdg] = true, true
+      assert.equal(native, config.get_default_global_path())
+      files[native] = nil
+      assert.equal(xdg, config.get_default_global_path())
+      env.XDG_CONFIG_HOME = nil
+      files[fallback] = true
+      assert.equal(fallback, config.get_default_global_path())
+      env.XDG_CONFIG_HOME = ""
+      assert.equal(fallback, config.get_default_global_path())
+   end)
+
    it("loads default config", function()
       local conf = assert.is_table(config.load_config())
       local config_stack = assert.is_table(config.stack_configs({conf}))
