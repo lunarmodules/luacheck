@@ -29,27 +29,33 @@ local function get_global_config_dir()
       local system = fh:read("*l")
       fh:close()
 
-      if system == "Darwin" then
-         local home_dir = os.getenv("HOME")
+      local home_dir = os.getenv("HOME")
+      local native_dir
 
-         if home_dir then
-            return fs.join(home_dir, "Library", "Application Support", "Luacheck")
-         end
-      else
-         local config_home_dir = os.getenv("XDG_CONFIG_HOME")
+      if system == "Darwin" and home_dir then
+         native_dir = fs.join(home_dir, "Library", "Application Support", "Luacheck")
 
-         if not config_home_dir then
-            local home_dir = os.getenv("HOME")
-
-            if home_dir then
-               config_home_dir = fs.join(home_dir, ".config")
-            end
-         end
-
-         if config_home_dir then
-            return fs.join(config_home_dir, "luacheck")
+         if fs.is_file(fs.join(native_dir, config.default_path)) then
+            return native_dir
          end
       end
+
+      local config_home_dir = os.getenv("XDG_CONFIG_HOME")
+
+      if not config_home_dir or config_home_dir == "" then
+         config_home_dir = home_dir and fs.join(home_dir, ".config")
+      end
+
+      if config_home_dir then
+         local xdg_dir = fs.join(config_home_dir, "luacheck")
+
+         if not native_dir or fs.is_file(fs.join(xdg_dir, config.default_path)) then
+            return xdg_dir
+         end
+      end
+
+      -- Keep the native default in --help when neither file exists.
+      return native_dir
    end
 end
 

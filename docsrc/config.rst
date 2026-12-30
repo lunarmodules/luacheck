@@ -5,9 +5,14 @@ Configuration file
 
 Config loading can be disabled using ``--no-config`` flag.
 
-If neither of ``--config``, ``--no-config``, and ``--no-default-config`` options are used, ``luacheck`` will attempt to load configuration from value of ``--default-config`` option,
-or ``%LOCALAPPDATA%\Luacheck\.luacheckrc`` on Windows, ``~/Library/Application Support/Luacheck/.luacheckrc`` on OS X/macOS, and ``$XDG_CONFIG_HOME/luacheck/.luacheckrc``
-or ``~/.config/luacheck/.luacheckrc`` on other systems by default. Paths within default config are interpreted relatively to the current directory.
+If no project configuration is found and none of the ``--config``, ``--no-config`` or ``--no-default-config`` options are used,
+``luacheck`` uses the file given by ``--default-config``. If this option is omitted, the default locations depend on the platform:
+
+* Windows uses ``%LOCALAPPDATA%\Luacheck\.luacheckrc``.
+* macOS first checks ``~/Library/Application Support/Luacheck/.luacheckrc``. If that file is missing, it uses the same search as other Unix systems.
+* Other Unix systems use ``$XDG_CONFIG_HOME/luacheck/.luacheckrc``, or ``~/.config/luacheck/.luacheckrc`` if ``XDG_CONFIG_HOME`` is unset or empty.
+
+Paths within the default config are interpreted relatively to the current directory.
 
 Config is simply a Lua script executed by ``luacheck``. It may set various options by assigning to globals or by returning a table with option names as keys.
 
